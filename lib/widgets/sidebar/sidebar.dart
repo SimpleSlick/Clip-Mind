@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../themes/app_colors.dart';
 import '../../models/app_section.dart';
@@ -27,12 +28,12 @@ class Sidebar extends StatefulWidget {
 
 class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
   static const _items = [
-    (Icons.content_paste_rounded, 'All Clips', AppSection.allClips),
-    (Icons.push_pin_outlined, 'Pinned', AppSection.pinned),
-    (Icons.star_outline_rounded, 'Favorites', AppSection.favorites),
-    (Icons.code_rounded, 'Snippets', AppSection.snippets),
-    (Icons.archive_outlined, 'Archive', AppSection.archived),
-    (Icons.delete_outline_rounded, 'Bin', AppSection.bin),
+    (LucideIcons.clipboard, 'All Clips', AppSection.allClips),
+    (LucideIcons.pin, 'Pinned', AppSection.pinned),
+    (LucideIcons.stars, 'Favorites', AppSection.favorites),
+    (LucideIcons.code2, 'Snippets', AppSection.snippets),
+    (LucideIcons.archive, 'Archive', AppSection.archived),
+    (LucideIcons.trash2, 'Bin', AppSection.bin),
   ];
 
   static const _collections = ['Work', 'Passwords', 'Ideas'];
@@ -80,7 +81,7 @@ class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
     final width = expanded ? 260.0 : 72.0;
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 280),
+      duration: const Duration(milliseconds: 410),
       curve: Curves.easeInOutCubic,
       width: width,
       child: ClipRect(
@@ -121,7 +122,7 @@ class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    Icons.bolt_rounded,
+                                    LucideIcons.zapDir,
                                     color: colors.accent,
                                     size: 24,
                                   ),
@@ -144,8 +145,8 @@ class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
                               onPressed: widget.onToggle,
                               icon: Icon(
                                 expanded
-                                    ? Icons.view_sidebar_outlined
-                                    : Icons.view_sidebar_rounded,
+                                    ? LucideIcons.panelLeftClose
+                                    : LucideIcons.panelLeftOpen,
                                 color: colors.textSecondary,
                                 size: 20,
                               ),
@@ -258,7 +259,7 @@ class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
                   ],
                   const Spacer(),
                   SidebarItems(
-                    icon: Icons.settings_outlined,
+                    icon: LucideIcons.settings2,
                     label: 'Settings',
                     selected: widget.selected == AppSection.settings,
                     expanded: expanded,
