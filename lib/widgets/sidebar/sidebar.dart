@@ -4,9 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../themes/app_colors.dart';
 import '../../models/app_section.dart';
+import '../glass/liquid_glass.dart';
 import 'sidebar_item.dart';
 
-class Sidebar extends StatelessWidget {
+class Sidebar extends StatefulWidget {
   final bool expanded;
   final VoidCallback onToggle;
   final AppSection selected;
@@ -20,6 +21,11 @@ class Sidebar extends StatelessWidget {
     required this.onSelect,
   });
 
+  @override
+  State<Sidebar> createState() => _SidebarState();
+}
+
+class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
   static const _items = [
     (Icons.content_paste_rounded, 'All Clips', AppSection.allClips),
     (Icons.push_pin_outlined, 'Pinned', AppSection.pinned),
@@ -31,9 +37,46 @@ class Sidebar extends StatelessWidget {
 
   static const _collections = ['Work', 'Passwords', 'Ideas'];
 
+  // every item: height 40 + vertical margin 2+2 = 44
+  static const double _itemH = 44;
+
+  late final AnimationController _ctrl;
+  int _from = 0;
+  int _to = 0;
+
+  int get _selectedIndex => _items.indexWhere((e) => e.$3 == widget.selected);
+
+  @override
+  void initState() {
+    super.initState();
+    _from = _to = _selectedIndex < 0 ? 0 : _selectedIndex;
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 480),
+    )..value = 1;
+  }
+
+  @override
+  void didUpdateWidget(Sidebar old) {
+    super.didUpdateWidget(old);
+    final idx = _selectedIndex;
+    if (idx >= 0 && idx != _to) {
+      _from = _to;
+      _to = idx;
+      _ctrl.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final expanded = widget.expanded;
     final width = expanded ? 260.0 : 72.0;
 
     return AnimatedContainer(
@@ -58,9 +101,7 @@ class Sidebar extends StatelessWidget {
                     colors.sidebar.withValues(alpha: 0.35),
                   ],
                 ),
-                border: Border(
-                  right: BorderSide(color: colors.glassBorder),
-                ),
+                border: Border(right: BorderSide(color: colors.glassBorder)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,7 +141,7 @@ class Sidebar extends StatelessWidget {
                             right: expanded ? 0 : 4,
                             top: 0,
                             child: IconButton(
-                              onPressed: onToggle,
+                              onPressed: widget.onToggle,
                               icon: Icon(
                                 expanded
                                     ? Icons.view_sidebar_outlined
@@ -116,14 +157,59 @@ class Sidebar extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  for (final item in _items)
-                    SidebarItems(
-                      icon: item.$1,
-                      label: item.$2,
-                      selected: selected == item.$3,
-                      expanded: expanded,
-                      onTap: () => onSelect(item.$3),
-                    ),
+
+                  // items + ONE moving glass pill behind them
+                  Stack(
+                    children: [
+                      if (_selectedIndex >= 0)
+                        AnimatedBuilder(
+                          animation: _ctrl,
+                          builder: (context, _) {
+                            final t = Curves.easeInOutCubic.transform(
+                              _ctrl.value,
+                            );
+                            final startTop = _from * _itemH + 2;
+                            final endTop = _to * _itemH + 2;
+                            final top = startTop + (endTop - startTop) * t;
+
+                            // stretch: 0 at start/end, max mid-flight
+                            // sin(pi * t) gives exactly that curve
+                            final stretch =
+                                (endTop - startTop).abs() *
+                                0.55 *
+                                (1 - (2 * t - 1).abs());
+                            final height = 40 + stretch;
+                            final adjustedTop = endTop > startTop
+                                ? top
+                                : top - stretch;
+
+                            return Positioned(
+                              left: 10,
+                              right: 10,
+                              top: adjustedTop,
+                              height: height,
+                              child: const LiquidGlass(
+                                radius: 999,
+                                child: SizedBox.expand(),
+                              ),
+                            );
+                          },
+                        ),
+                      Column(
+                        children: [
+                          for (final item in _items)
+                            SidebarItems(
+                              icon: item.$1,
+                              label: item.$2,
+                              selected: widget.selected == item.$3,
+                              expanded: expanded,
+                              onTap: () => widget.onSelect(item.$3),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+
                   const SizedBox(height: 24),
                   if (expanded) ...[
                     Padding(
@@ -150,8 +236,9 @@ class Sidebar extends StatelessWidget {
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColors.Palette[i]
-                                        .withValues(alpha: 0.6),
+                                    color: AppColors.Palette[i].withValues(
+                                      alpha: 0.6,
+                                    ),
                                     blurRadius: 8,
                                   ),
                                 ],
@@ -173,9 +260,9 @@ class Sidebar extends StatelessWidget {
                   SidebarItems(
                     icon: Icons.settings_outlined,
                     label: 'Settings',
-                    selected: selected == AppSection.settings,
+                    selected: widget.selected == AppSection.settings,
                     expanded: expanded,
-                    onTap: () => onSelect(AppSection.settings),
+                    onTap: () => widget.onSelect(AppSection.settings),
                   ),
                   const SizedBox(height: 16),
                 ],
