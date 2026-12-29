@@ -59,19 +59,19 @@ class _ClipMindState extends State<ClipMind> {
                           children: [
                             _glow(colors.accent, 560, left: -160, top: -200),
                             _glow(
-                              const Color(0xFFFFC145),
+                              const Color(0xFF1F6FD6),
                               420,
                               right: -120,
                               top: -160,
                             ),
                             _glow(
-                              const Color(0xFFE9E6FF),
+                              const Color(0xFF6FD3FF),
                               480,
                               left: 500,
                               bottom: -260,
                             ),
                             _glow(
-                              const Color(0xFF72B01D),
+                              const Color(0xFFE8B558),
                               380,
                               right: 260,
                               bottom: -180,

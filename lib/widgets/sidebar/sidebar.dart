@@ -44,7 +44,14 @@ class Sidebar extends StatelessWidget {
           filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
           child: Container(
             decoration: BoxDecoration(
-              color: colors.sidebar.withValues(alpha: 0.75),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  colors.sidebar.withValues(alpha: 0.55),
+                  colors.sidebar.withValues(alpha: 0.35),
+                ],
+              ),
               border: Border(right: BorderSide(color: colors.glassBorder)),
             ),
             child: Column(
@@ -133,6 +140,13 @@ class Sidebar extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: AppColors.Palette[i],
                               shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.Palette[i]
+                                      .withValues(alpha: 0.6),
+                                  blurRadius: 8,
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 10),
