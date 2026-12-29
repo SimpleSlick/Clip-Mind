@@ -21,6 +21,11 @@ class AppTheme {
       ),
       dividerColor: c.border,
       iconTheme: IconThemeData(color: c.textSecondary, size: 20),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: c.accent,
+        selectionColor: c.accent.withValues(alpha: 0.35),
+        selectionHandleColor: c.accent,
+      ),
       textTheme: TextTheme(
         headlineSmall: TextStyle(
           color: c.textPrimary,
@@ -43,19 +48,19 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: c.surface,
+        fillColor: c.glass,
         hintStyle: TextStyle(color: c.textSecondary),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: c.border),
+          borderRadius: BorderRadius.circular(999),
+          borderSide: BorderSide(color: c.glassRim),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: c.border),
+          borderRadius: BorderRadius.circular(999),
+          borderSide: BorderSide(color: c.glassBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: c.accent),
+          borderRadius: BorderRadius.circular(999),
+          borderSide: BorderSide(color: c.glassRim, width: 1.4),
         ),
       ),
       scrollbarTheme: ScrollbarThemeData(
