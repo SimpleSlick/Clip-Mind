@@ -47,50 +47,57 @@ class Sidebar extends StatelessWidget {
               color: colors.sidebar.withValues(alpha: 0.75),
               border: Border(right: BorderSide(color: colors.glassBorder)),
             ),
-
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 16),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Row(
-                    mainAxisAlignment: expanded
-                        ? MainAxisAlignment.spaceBetween
-                        : MainAxisAlignment.center,
-                    children: [
-                      if (expanded)
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.bolt_rounded,
-                              color: colors.accent,
-                              size: 24,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SizedBox(
+                    height: 40,
+                    child: Stack(
+                      children: [
+                        if (expanded)
+                          Positioned(
+                            left: 2,
+                            top: 8,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.bolt_rounded,
+                                  color: colors.accent,
+                                  size: 24,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'ClipMind',
+                                  style: TextStyle(
+                                    color: colors.textPrimary,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'ClipMind',
-                              style: TextStyle(
-                                color: colors.textPrimary,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          ),
+                        Positioned(
+                          right: expanded ? 0 : 4,
+                          top: 0,
+                          child: IconButton(
+                            onPressed: onToggle,
+                            icon: Icon(
+                              expanded
+                                  ? Icons.view_sidebar_outlined
+                                  : Icons.view_sidebar_rounded,
+                              color: colors.textSecondary,
+                              size: 20,
                             ),
-                          ],
+                            tooltip: expanded ? 'Collapse' : 'Expand',
+                          ),
                         ),
-
-                      IconButton(
-                        onPressed: onToggle,
-                        icon: Icon(
-                          expanded
-                              ? Icons.view_sidebar_outlined
-                              : Icons.view_sidebar_rounded,
-                          color: colors.textSecondary,
-                          size: 20,
-                        ),
-                        tooltip: expanded ? 'Collapse' : 'Expand',
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),

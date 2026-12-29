@@ -85,12 +85,14 @@ class _ClipMindState extends State<ClipMind> {
                         Sidebar(
                           expanded: !_collapsed,
                           selected: _active,
-                          onToggle: () => setState(() => _collapsed != !_collapsed),
-                          onSelect: (section) => setState(() => _active == section),
+                          onToggle: () =>
+                              setState(() => _collapsed = !_collapsed),
+                          onSelect: (section) =>
+                              setState(() => _active = section),
                         ),
-                        Expanded(child: _buildPage(),)
+                        Expanded(child: _buildPage()),
                       ],
-                    )
+                    ),
                   ],
                 ),
               );
@@ -101,7 +103,14 @@ class _ClipMindState extends State<ClipMind> {
     );
   }
 
-  Widget _glow(Color color, double size, {double? left, double? right, double? top, double? bottom}){
+  Widget _glow(
+    Color color,
+    double size, {
+    double? left,
+    double? right,
+    double? top,
+    double? bottom,
+  }) {
     return Positioned(
       left: left,
       right: right,
@@ -114,8 +123,8 @@ class _ClipMindState extends State<ClipMind> {
           shape: BoxShape.circle,
           gradient: RadialGradient(
             colors: [color.withValues(alpha: 0.22), Colors.transparent],
-            stops: const [0, 0.65]
-          )
+            stops: const [0, 0.65],
+          ),
         ),
       ),
     );
