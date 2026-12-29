@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
 
-class Homescreen extends StatelessWidget{
-    const Homescreen({super.key});
+import '../themes/app_colors.dart';
+
+class Homescreen extends StatelessWidget {
+  const Homescreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Row(
+    final colors = AppColors.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SizedBox(
-            width: 260,
-            child: ColoredBox(
-              color: Color(0xFF1A1A22),
-              child: Center(child: Text('Sidebar')),
-            ),
-          ),
-          Expanded(
-            child: Center(child: Text('Clip List')),
+          Text('All clips', style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 6),
+          Text(
+            'Your Clipboard history',
+            style: TextStyle(color: colors.textSecondary, fontSize: 14),
           ),
         ],
       ),
