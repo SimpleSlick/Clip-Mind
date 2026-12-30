@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 
 import '../models/clip_item.dart';
 import '../themes/app_colors.dart';
@@ -40,6 +41,15 @@ class _HomescreenState extends State<Homescreen> {
   int _cols = 0;
   int _rows = 0;
   List<_Placed> _placed = const [];
+
+  final _scroll = _SmoothScrollController();
+  final _seen = <String>{}; // cards that have already animated in
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   (int, int) _spanFor(ClipItem clip) {
     final rnd = Random(clip.id.hashCode);
@@ -106,6 +116,8 @@ class _HomescreenState extends State<Homescreen> {
     }
 
     _rows = placed.fold(0, (m, p) => max(m, p.r + p.h));
+    // The lazy grid needs the cards in top-to-bottom order
+    placed.sort((a, b) => a.r != b.r ? a.r - b.r : a.c - b.c);
     _placed = placed;
   }
 
@@ -122,54 +134,201 @@ class _HomescreenState extends State<Homescreen> {
           ),
           ClipRRect(
             borderRadius: BorderRadius.circular(28),
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'All clips',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Your Clipboard history',
-                    style: TextStyle(color: colors.textSecondary, fontSize: 14),
-                  ),
-                  const SizedBox(height: 20),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      const gap = 12.0;
-                      final cols = (constraints.maxWidth ~/ 150).clamp(4, 8);
-                      final unit =
-                          (constraints.maxWidth - gap * (cols - 1)) / cols;
-                      _pack(cols);
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                const gap = 12.0;
+                final width = max(0.0, constraints.maxWidth - 48);
+                final cols = (width ~/ 150).clamp(4, 8);
+                final unit = max(0.0, (width - gap * (cols - 1)) / cols);
+                _pack(cols);
 
-                      return SizedBox(
-                        height: _rows * unit + (_rows - 1) * gap,
-                        child: Stack(
+                return CustomScrollView(
+                  controller: _scroll,
+                  physics: const ClampingScrollPhysics(),
+                  // Build cards only as they come into view
+                  cacheExtent: 0,
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            for (final p in _placed)
-                              Positioned(
-                                key: ValueKey(p.clip.id),
-                                left: p.c * (unit + gap),
-                                top: p.r * (unit + gap),
-                                width: p.w * unit + (p.w - 1) * gap,
-                                height: p.h * unit + (p.h - 1) * gap,
-                                child: p.card,
+                            Text(
+                              'All clips',
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Your Clipboard history',
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: 14,
                               ),
+                            ),
                           ],
                         ),
-                      );
-                    },
-                  ),
-                ],
-              ),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                      sliver: SliverGrid(
+                        gridDelegate: _PackedDelegate(_placed, _rows, unit, gap),
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            final p = _placed[index];
+                            return _Reveal(
+                              key: ValueKey(p.clip.id),
+                              animate: _seen.add(p.clip.id),
+                              child: p.card,
+                            );
+                          },
+                          childCount: _placed.length,
+                          addAutomaticKeepAlives: false,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Places the packed cards while letting Flutter skip the off-screen ones.
+class _PackedDelegate extends SliverGridDelegate {
+  final List<_Placed> tiles;
+  final int rows;
+  final double unit, gap;
+  const _PackedDelegate(this.tiles, this.rows, this.unit, this.gap);
+
+  @override
+  SliverGridLayout getLayout(SliverConstraints constraints) =>
+      _PackedLayout(tiles, rows, unit, gap);
+
+  @override
+  bool shouldRelayout(_PackedDelegate old) =>
+      old.tiles != tiles || old.unit != unit;
+}
+
+class _PackedLayout extends SliverGridLayout {
+  final List<_Placed> tiles;
+  final int rows;
+  final double unit, gap;
+  const _PackedLayout(this.tiles, this.rows, this.unit, this.gap);
+
+  double _top(_Placed p) => p.r * (unit + gap);
+  double _height(_Placed p) => p.h * unit + (p.h - 1) * gap;
+
+  @override
+  SliverGridGeometry getGeometryForChildIndex(int index) {
+    final p = tiles[index];
+    return SliverGridGeometry(
+      scrollOffset: _top(p),
+      crossAxisOffset: p.c * (unit + gap),
+      mainAxisExtent: _height(p),
+      crossAxisExtent: p.w * unit + (p.w - 1) * gap,
+    );
+  }
+
+  @override
+  int getMinChildIndexForScrollOffset(double scrollOffset) {
+    final i = tiles.indexWhere((p) => _top(p) + _height(p) > scrollOffset);
+    return i < 0 ? max(0, tiles.length - 1) : i;
+  }
+
+  @override
+  int getMaxChildIndexForScrollOffset(double scrollOffset) =>
+      max(0, tiles.lastIndexWhere((p) => _top(p) <= scrollOffset));
+
+  @override
+  double computeMaxScrollOffset(int childCount) =>
+      rows == 0 ? 0 : rows * unit + (rows - 1) * gap;
+}
+
+/// Fade and rise, played the first time a card appears.
+class _Reveal extends StatefulWidget {
+  final bool animate;
+  final Widget child;
+  const _Reveal({super.key, required this.animate, required this.child});
+
+  @override
+  State<_Reveal> createState() => _RevealState();
+}
+
+class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final CurvedAnimation _curve;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 360),
+      value: widget.animate ? 0 : 1,
+    )..forward();
+    _curve = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
+  }
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _curve,
+    child: SlideTransition(
+      position: Tween(
+        begin: const Offset(0, 0.08),
+        end: Offset.zero,
+      ).animate(_curve),
+      child: widget.child,
+    ),
+  );
+}
+
+/// Glides on mouse-wheel input instead of jumping a notch at a time.
+class _SmoothScrollController extends ScrollController {
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _SmoothPosition(
+    physics: physics,
+    context: context,
+    oldPosition: oldPosition,
+  );
+}
+
+class _SmoothPosition extends ScrollPositionWithSingleContext {
+  _SmoothPosition({
+    required super.physics,
+    required super.context,
+    super.oldPosition,
+  });
+
+  double _target = 0;
+
+  @override
+  void pointerScroll(double delta) {
+    if (delta == 0) return super.pointerScroll(delta);
+    // Add to the glide in progress so fast spins don't lose distance
+    final from = activity is DrivenScrollActivity ? _target : pixels;
+    _target = (from + delta).clamp(minScrollExtent, maxScrollExtent).toDouble();
+    if (_target == pixels) return;
+    animateTo(
+      _target,
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
     );
   }
 }
