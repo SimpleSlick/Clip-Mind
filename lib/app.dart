@@ -6,6 +6,7 @@ import 'themes/app_theme.dart';
 import 'models/app_section.dart';
 import 'widgets/sidebar/sidebar.dart';
 import 'screens/homeScreen.dart';
+import 'widgets/title_bar.dart';
 import 'widgets/background/aurora_background.dart';
 
 class ClipMind extends StatefulWidget {
@@ -55,17 +56,24 @@ class _ClipMindState extends State<ClipMind> {
                 body: Stack(
                   children: [
                     const Positioned.fill(child: AuroraBackground()),
-                    Row(
+                    Column(
                       children: [
-                        Sidebar(
-                          expanded: !_collapsed,
-                          selected: _active,
-                          onToggle: () =>
-                              setState(() => _collapsed = !_collapsed),
-                          onSelect: (section) =>
-                              setState(() => _active = section),
+                        const TitleBar(),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Sidebar(
+                                expanded: !_collapsed,
+                                selected: _active,
+                                onToggle: () =>
+                                    setState(() => _collapsed = !_collapsed),
+                                onSelect: (section) =>
+                                    setState(() => _active = section),
+                              ),
+                              Expanded(child: _buildPage()),
+                            ],
+                          ),
                         ),
-                        Expanded(child: _buildPage()),
                       ],
                     ),
                   ],
