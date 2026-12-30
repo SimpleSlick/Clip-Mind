@@ -32,7 +32,7 @@ class LiquidGlass extends StatelessWidget {
     return ClipRRect(
       borderRadius: r,
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
         child: CustomPaint(
           painter: _LiquidGlassPainter(
             colors: colors,

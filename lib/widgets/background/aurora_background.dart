@@ -1,15 +1,14 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
 class AuroraBackground extends StatefulWidget {
   const AuroraBackground({super.key});
   @override
-  State<AuroraBackground> createState() => _AuroraBackground();
+  State<AuroraBackground> createState() => _AuroraBackgroundState();
 }
 
-class _AuroraBackground extends State<AuroraBackground>
+class _AuroraBackgroundState extends State<AuroraBackground>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
 
@@ -18,7 +17,7 @@ class _AuroraBackground extends State<AuroraBackground>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 24),
+      duration: const Duration(seconds: 16),
     )..repeat();
   }
 
@@ -30,134 +29,81 @@ class _AuroraBackground extends State<AuroraBackground>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, _) {
-        return CustomPaint(
-          painter: _AuroraPainter(_ctrl.value),
-          size: Size.infinite,
-        );
-      },
+    return RepaintBoundary(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // static layer: paints once, never again
+          const CustomPaint(painter: _StaticPainter()),
+          // animated layer: only blobs
+          AnimatedBuilder(
+            animation: _ctrl,
+            builder: (context, _) =>
+                CustomPaint(painter: _BlobPainter(_ctrl.value)),
+          ),
+          // vignette on top, static
+          const CustomPaint(painter: _VignettePainter()),
+        ],
+      ),
     );
   }
 }
 
-class _AuroraPainter extends CustomPainter {
-  final double t;
-  _AuroraPainter(this.t);
+class _StaticPainter extends CustomPainter {
+  const _StaticPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-
     canvas.drawRect(
       rect,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF0A1628), Color(0xFF03060D), Color(0xFF050B18)],
+          colors: [Color(0xFF0C1B33), Color(0xFF03060D), Color(0xFF060E20)],
           stops: [0, 0.55, 1],
         ).createShader(rect),
     );
 
-    final angle = t * 2 * math.pi;
-
-    // blobs: color, centerX, centerY, radius, driftAmount, phase, alpha
-    _blob(
-      canvas,
-      size,
-      const Color(0xFF2E7FE8),
-      0.18,
-      0.12,
-      0.55,
-      0.06,
-      angle,
-      0.50,
-    );
-    _blob(
-      canvas,
-      size,
-      const Color(0xFF6FD3FF),
-      0.85,
-      0.18,
-      0.42,
-      0.05,
-      angle + 2.1,
-      0.34,
-    );
-    _blob(
-      canvas,
-      size,
-      const Color(0xFF7A5FE0),
-      0.72,
-      0.85,
-      0.50,
-      0.07,
-      angle + 4.2,
-      0.36,
-    );
-    _blob(
-      canvas,
-      size,
-      const Color(0xFF1F6FD6),
-      0.30,
-      0.92,
-      0.46,
-      0.05,
-      angle + 1.3,
-      0.42,
-    );
-    _blob(
-      canvas,
-      size,
-      const Color(0xFFE8B558),
-      0.55,
-      0.55,
-      0.30,
-      0.04,
-      angle + 5.3,
-      0.13,
-    );
-
     final dot = Paint()
-      ..color = const Color(0xFF9FE8FF).withValues(alpha: 0.05);
+      ..color = const Color(0xFF9FE8FF).withValues(alpha: 0.06);
     const gap = 34.0;
     for (double x = gap; x < size.width; x += gap) {
-      for (double y = gap; y < size.width; y += gap) {
+      for (double y = gap; y < size.height; y += gap) {
         canvas.drawCircle(Offset(x, y), 1, dot);
       }
     }
-
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = RadialGradient(
-          center: Alignment.center,
-          radius: 1.1,
-          colors: [Colors.transparent, Colors.black.withValues(alpha: 0.45)],
-          stops: const [0.55, 1],
-        ).createShader(rect),
-    );
   }
 
-  void _blob(
-    Canvas canvas,
-    Size size,
-    Color color,
-    double cx,
-    double cy,
-    double radiusFactor,
-    double drift,
-    double phase,
-    double alpha,
-  ) {
+  @override
+  bool shouldRepaint(_StaticPainter old) => false;
+}
+
+class _BlobPainter extends CustomPainter {
+  final double t;
+  _BlobPainter(this.t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final angle = t * 2 * math.pi;
+    _blob(canvas, size, const Color(0xFF2E7FE8), 0.20, 0.15, 0.36, 0.13, angle, 0.75);
+    _blob(canvas, size, const Color(0xFF6FD3FF), 0.82, 0.20, 0.30, 0.12, angle + 2.1, 0.55);
+    _blob(canvas, size, const Color(0xFF7A5FE0), 0.74, 0.82, 0.34, 0.14, angle + 4.2, 0.60);
+    _blob(canvas, size, const Color(0xFF1F6FD6), 0.28, 0.88, 0.32, 0.11, angle + 1.3, 0.65);
+    _blob(canvas, size, const Color(0xFFFF5E7A), 0.60, 0.42, 0.24, 0.10, angle + 5.3, 0.34);
+    _blob(canvas, size, const Color(0xFFE8B558), 0.92, 0.70, 0.20, 0.09, angle + 3.4, 0.22);
+  }
+
+  void _blob(Canvas canvas, Size size, Color color, double cx, double cy,
+      double radiusFactor, double drift, double phase, double alpha) {
     final center = Offset(
       size.width * (cx + drift * math.cos(phase)),
-      size.height * (cy + drift * math.sin(phase)),
+      size.height * (cy + drift * math.sin(phase + 1.3)),
     );
-
-    final radius = size.longestSide * radiusFactor;
+    // pulse: radius breathes ±12%
+    final pulse = 1 + 0.12 * math.sin(phase * 2);
+    final radius = size.longestSide * radiusFactor * pulse;
     final blobRect = Rect.fromCircle(center: center, radius: radius);
 
     canvas.drawCircle(
@@ -167,15 +113,38 @@ class _AuroraPainter extends CustomPainter {
         ..shader = RadialGradient(
           colors: [
             color.withValues(alpha: alpha),
-            color.withValues(alpha: alpha * 0.35),
+            color.withValues(alpha: alpha * 0.55),
+            color.withValues(alpha: alpha * 0.15),
             color.withValues(alpha: 0),
           ],
-          stops: const [0, 0.45, 1],
-        ).createShader(blobRect)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 60),
+          // tighter core: bright center holds longer, then falls
+          stops: const [0, 0.30, 0.65, 1],
+        ).createShader(blobRect),
     );
   }
 
   @override
-  bool shouldRepaint(_AuroraPainter old) => old.t != t;
+  bool shouldRepaint(_BlobPainter old) => old.t != t;
+}
+
+class _VignettePainter extends CustomPainter {
+  const _VignettePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          center: Alignment.center,
+          radius: 1.1,
+          colors: [Colors.transparent, Colors.black.withValues(alpha: 0.20)],
+          stops: const [0.55, 1],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_VignettePainter old) => false;
 }

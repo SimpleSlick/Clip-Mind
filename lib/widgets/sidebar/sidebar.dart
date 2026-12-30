@@ -90,7 +90,7 @@ class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
           minWidth: width,
           maxWidth: width,
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
             child: Container(
               width: width,
               decoration: BoxDecoration(
