@@ -39,42 +39,47 @@ class _SidebarItemState extends State<SidebarItems> {
           duration: const Duration(milliseconds: 200),
           height: 40,
           margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-          padding: EdgeInsets.symmetric(horizontal: widget.expanded ? 14 : 0),
+          // NO padding here. AnimatedContainer tweens padding,
+          // that tween caused the 8px overflow during collapse.
           decoration: BoxDecoration(
             color: _hover && !widget.selected
-                ? colors.surfaceHover.withValues(alpha: 0.5)
+                ? Colors.white.withValues(alpha: 0.07)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
           ),
-          child: Row(
-            mainAxisAlignment: widget.expanded
-                ? MainAxisAlignment.start
-                : MainAxisAlignment.center,
-            children: [
-              Icon(
-                widget.icon,
-                size: 20,
-                color: widget.selected ? colors.accent : colors.textSecondary,
-              ),
-              if (widget.expanded) ...[
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    widget.label,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: widget.selected
-                          ? colors.textPrimary
-                          : colors.textSecondary,
-                      fontSize: 14,
-                      fontWeight: widget.selected
-                          ? FontWeight.w600
-                          : FontWeight.w400,
+          child: Padding(
+            // plain Padding switches instantly, no tween
+            padding: EdgeInsets.symmetric(horizontal: widget.expanded ? 14 : 0),
+            child: Row(
+              mainAxisAlignment: widget.expanded
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.center,
+              children: [
+                Icon(
+                  widget.icon,
+                  size: 20,
+                  color: widget.selected ? colors.accent : colors.textSecondary,
+                ),
+                if (widget.expanded) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: widget.selected
+                            ? colors.textPrimary
+                            : colors.textSecondary,
+                        fontSize: 14,
+                        fontWeight: widget.selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
