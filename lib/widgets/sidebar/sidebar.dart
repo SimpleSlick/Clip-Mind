@@ -90,6 +90,7 @@ class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
             padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
             child: GlassPanel(
               radius: 24,
+              backdrop: false,
               child: SizedBox(
                 width: width - 12,
                 child: Column(
