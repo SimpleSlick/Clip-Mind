@@ -6,6 +6,7 @@ import 'themes/app_theme.dart';
 import 'models/app_section.dart';
 import 'widgets/sidebar/sidebar.dart';
 import 'screens/homeScreen.dart';
+import 'widgets/background/aurora_background.dart';
 
 class ClipMind extends StatefulWidget {
   const ClipMind({super.key});
@@ -53,33 +54,7 @@ class _ClipMindState extends State<ClipMind> {
               return Scaffold(
                 body: Stack(
                   children: [
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: Stack(
-                          children: [
-                            _glow(colors.accent, 560, left: -160, top: -200),
-                            _glow(
-                              const Color(0xFF1F6FD6),
-                              420,
-                              right: -120,
-                              top: -160,
-                            ),
-                            _glow(
-                              const Color(0xFF6FD3FF),
-                              480,
-                              left: 500,
-                              bottom: -260,
-                            ),
-                            _glow(
-                              const Color(0xFFE8B558),
-                              380,
-                              right: 260,
-                              bottom: -180,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    const Positioned.fill(child: AuroraBackground()),
                     Row(
                       children: [
                         Sidebar(
