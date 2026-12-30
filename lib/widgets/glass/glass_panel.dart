@@ -6,7 +6,11 @@ class GlassPanel extends StatelessWidget {
   final Widget child;
   final double radius;
 
-  // decides whether it looks frosted or liquid
+  /// Live blur of what's behind. Expensive, so only turn it on for glass that
+  /// floats over moving content (dialogs, menus).
+  final bool backdrop;
+
+  // decides whether it looks frosted or liquid (used when backdrop is true)
   final double blur;
 
   /// Darkening behind the content so white text stays readable. 0 = none.
@@ -20,19 +24,26 @@ class GlassPanel extends StatelessWidget {
     this.blur = 2,
     this.dim = 0.12,
     this.padding = EdgeInsets.zero,
+    this.backdrop = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    Widget pane = CustomPaint(
+      painter: _GlassPanePainter(radius: radius, dim: dim),
+      child: Padding(padding: padding, child: child),
+    );
+
+    if (backdrop) {
+      pane = BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: pane,
+      );
+    }
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: CustomPaint(
-          painter: _GlassPanePainter(radius: radius, dim: dim),
-          child: Padding(padding: padding, child: child),
-        ),
-      ),
+      child: pane,
     );
   }
 }
@@ -60,8 +71,7 @@ class _GlassPanePainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 6
-        ..color = Colors.white.withValues(alpha: 0.03)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+        ..color = Colors.white.withValues(alpha: 0.03),
     );
 
     // Hairline rim: catches light top-left and bottom-right, nearly gone between
