@@ -1,115 +1,90 @@
-import 'dart:ui';
+import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
 class GlassPanel extends StatelessWidget {
   final Widget child;
   final double radius;
+
+  // decides whether it looks frosted or liquid
   final double blur;
+
+  /// Darkening behind the content so white text stays readable. 0 = none.
+  final double dim;
   final EdgeInsetsGeometry padding;
 
   const GlassPanel({
     super.key,
     required this.child,
     this.radius = 24,
-    this.blur = 18,
+    this.blur = 2,
+    this.dim = 0.12,
     this.padding = EdgeInsets.zero,
   });
 
   @override
   Widget build(BuildContext context) {
-    final r = BorderRadius.circular(radius);
     return ClipRRect(
-      borderRadius: r,
+      borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(
-        filter: ImageFilter.compose(
-          outer: const ColorFilter.matrix(_saturationMatrix),
-          inner: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        ),
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
         child: CustomPaint(
-          painter: _GlassPanePainter(radius: radius),
+          painter: _GlassPanePainter(radius: radius, dim: dim),
           child: Padding(padding: padding, child: child),
         ),
       ),
     );
   }
-
-  static const _saturationMatrix = <double>[1.413, -0.276, -0.137, 0, 0, -0.187, 1.324, -0.137, 0, 0, -0.187, -0.276, 1.463, 0, 0, 0, 0, 0, 1, 0];
 }
 
 class _GlassPanePainter extends CustomPainter {
   final double radius;
-  _GlassPanePainter({required this.radius});
+  final double dim;
+  const _GlassPanePainter({required this.radius, required this.dim});
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    // Limit the radius so pills (radius: 999) keep a true outline
+    final r = radius.clamp(0.0, size.shortestSide / 2).toDouble();
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(r));
 
-    // barely tint
     canvas.drawRRect(
       rrect,
+      Paint()..color = Colors.black.withValues(alpha: dim),
+    );
+
+    // Soft light gathered along the edge, which reads as thickness
+    canvas.drawRRect(
+      rrect.deflate(3),
       Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..color = Colors.white.withValues(alpha: 0.03)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+
+    // Hairline rim: catches light top-left and bottom-right, nearly gone between
+    canvas.drawRRect(
+      rrect.deflate(0.4),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: 0.10),
+            Colors.white.withValues(alpha: 0.32),
+            Colors.white.withValues(alpha: 0.05),
             Colors.white.withValues(alpha: 0.03),
-            Colors.white.withValues(alpha: 0.06),
+            Colors.white.withValues(alpha: 0.20),
           ],
-          stops: const [0, 0.5, 1],
-        ).createShader(rect),
-    );
-
-    // inner shadow: dark line just inside rim = thickness
-    canvas.drawRRect(
-      rrect.deflate(2),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4
-        ..color = Colors.black.withValues(alpha: 0.18)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.inner, 4),
-    );
-
-    // bright: top-left + bottom-right
-    // dimmer: top-right + bottom-left
-    canvas.drawRRect(
-      rrect.deflate(0.75),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..shader = SweepGradient(
-          center: Alignment.center,
-          colors: [
-            Colors.white.withValues(alpha: 0.85),
-            Colors.white.withValues(alpha: 0.15),
-            Colors.white.withValues(alpha: 0.70),
-            Colors.white.withValues(alpha: 0.15),
-            Colors.white.withValues(alpha: 0.85),
-          ],
-          stops: const [0, 0.25, 0.5, 0.75, 1],
-        ).createShader(rect),
-    );
-
-    // sheen
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, 0, size.width, size.height * 0.35),
-        Radius.circular(radius),
-      ),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.white.withValues(alpha: 0.02),
-            Colors.white.withValues(alpha: 0),
-          ],
+          stops: const [0, 0.3, 0.7, 1],
         ).createShader(rect),
     );
   }
 
   @override
-  bool shouldRepaint(_GlassPanePainter old) => old.radius != radius;
+  bool shouldRepaint(_GlassPanePainter old) =>
+      old.radius != radius || old.dim != dim;
 }
