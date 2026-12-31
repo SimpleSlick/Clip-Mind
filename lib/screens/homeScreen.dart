@@ -1,7 +1,7 @@
 import 'dart:math';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/clip_item.dart';
 import '../themes/app_colors.dart';
@@ -138,7 +138,10 @@ class _HomescreenState extends State<Homescreen> {
               builder: (context, constraints) {
                 const gap = 12.0;
                 final width = max(0.0, constraints.maxWidth - 48);
-                final cols = (width ~/ 150).clamp(4, 8);
+                // Based on the window (with the sidebar open), so cards resize
+                // smoothly on collapse instead of reshuffling halfway
+                final steady = MediaQuery.sizeOf(context).width - 332;
+                final cols = (steady ~/ 150).clamp(4, 8);
                 final unit = max(0.0, (width - gap * (cols - 1)) / cols);
                 _pack(cols);
 
@@ -175,7 +178,7 @@ class _HomescreenState extends State<Homescreen> {
                       sliver: SliverGrid(
                         gridDelegate: _PackedDelegate(_placed, _rows, unit, gap),
                         delegate: SliverChildBuilderDelegate(
-                          (context, index) {
+                              (context, index) {
                             final p = _placed[index];
                             return _Reveal(
                               key: ValueKey(p.clip.id),
@@ -299,10 +302,10 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
 class _SmoothScrollController extends ScrollController {
   @override
   ScrollPosition createScrollPosition(
-    ScrollPhysics physics,
-    ScrollContext context,
-    ScrollPosition? oldPosition,
-  ) => _SmoothPosition(
+      ScrollPhysics physics,
+      ScrollContext context,
+      ScrollPosition? oldPosition,
+      ) => _SmoothPosition(
     physics: physics,
     context: context,
     oldPosition: oldPosition,

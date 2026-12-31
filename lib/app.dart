@@ -16,19 +16,38 @@ class ClipMind extends StatefulWidget {
 }
 
 class _ClipMindState extends State<ClipMind> {
+  // Created once. New theme objects on every click can set off a theme
+  // animation that rebuilds the whole app while the pill is moving.
+  static final _lightTheme = AppTheme.light();
+  static final _darkTheme = AppTheme.dark();
+
   bool _collapsed = false;
   AppSection _active = AppSection.allClips;
 
-  Widget _buildPage() {
-    return switch (_active) {
-      AppSection.allClips => const Homescreen(),
-      _ => Center(
-        child: Text(
-          '${_active.name} page - Coming Soon',
-          style: TextStyle(color: Colors.white38),
+  Widget _buildPages() {
+    final isHome = _active == AppSection.allClips;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // The home page is hidden, not destroyed, so coming back to it
+        // costs no rebuild (and keeps your scroll position)
+        Offstage(
+          offstage: !isHome,
+          child: TickerMode(
+            enabled: isHome,
+            child: const RepaintBoundary(child: Homescreen()),
+          ),
         ),
-      ),
-    };
+        if (!isHome)
+          Center(
+            child: Text(
+              '${_active.name} page - Coming Soon',
+              style: const TextStyle(color: Colors.white38),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -36,8 +55,8 @@ class _ClipMindState extends State<ClipMind> {
     return MaterialApp(
       title: 'ClipMind',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: _lightTheme,
+      darkTheme: _darkTheme,
       themeMode: ThemeMode.dark,
       home: CallbackShortcuts(
         bindings: {
@@ -47,47 +66,89 @@ class _ClipMindState extends State<ClipMind> {
         },
         child: Focus(
           autofocus: true,
-          child: Builder(
-            builder: (context) {
-              return Scaffold(
-                body: Stack(
+          child: Scaffold(
+            body: Stack(
+              children: [
+                const Positioned.fill(
+                  child: RepaintBoundary(child: AuroraBackground()),
+                ),
+                Column(
                   children: [
-                    // Boundaries stop one area's repaint redrawing the others
-                    const Positioned.fill(
-                      child: RepaintBoundary(child: AuroraBackground()),
-                    ),
-                    Column(
-                      children: [
-                        const TitleBar(),
-                        Expanded(
-                          child: Row(
-                            children: [
-                              RepaintBoundary(
-                                child: Sidebar(
-                                  expanded: !_collapsed,
-                                  selected: _active,
-                                  onToggle: () => setState(
-                                    () => _collapsed = !_collapsed,
-                                  ),
-                                  onSelect: (section) =>
-                                      setState(() => _active = section),
-                                ),
-                              ),
-                              Expanded(
-                                child: RepaintBoundary(child: _buildPage()),
-                              ),
-                            ],
+                    const TitleBar(),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          RepaintBoundary(
+                            child: Sidebar(
+                              expanded: !_collapsed,
+                              selected: _active,
+                              onToggle: () =>
+                                  setState(() => _collapsed = !_collapsed),
+                              onSelect: (section) =>
+                                  setState(() => _active = section),
+                            ),
                           ),
-                        ),
-                      ],
+                          Expanded(
+                            child: _Glide(
+                              trigger: _active,
+                              child: _buildPages(),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-              );
-            },
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Fades and lifts the page in whenever [trigger] changes.
+class _Glide extends StatefulWidget {
+  final Object trigger;
+  final Widget child;
+  const _Glide({required this.trigger, required this.child});
+
+  @override
+  State<_Glide> createState() => _GlideState();
+}
+
+class _GlideState extends State<_Glide> with SingleTickerProviderStateMixin {
+  late final _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+    value: 1,
+  );
+  late final _curve = CurvedAnimation(
+    parent: _ctrl,
+    curve: Curves.easeOutCubic,
+  );
+  late final _slide = Tween(
+    begin: const Offset(0, 0.015),
+    end: Offset.zero,
+  ).animate(_curve);
+
+  @override
+  void didUpdateWidget(_Glide old) {
+    super.didUpdateWidget(old);
+    if (old.trigger != widget.trigger) _ctrl.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _curve,
+    child: SlideTransition(position: _slide, child: widget.child),
+  );
 }
