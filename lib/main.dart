@@ -10,12 +10,14 @@ void main() async {
   const options = WindowOptions(
     size: Size(1280, 800),
     minimumSize: Size(900, 600),
+    maximumSize: Size(1400, 900),
     center: true,
     title: "Clipmind",
     titleBarStyle: TitleBarStyle.hidden
   );
 
   await windowManager.waitUntilReadyToShow(options, () async{
+    await windowManager.setMaximizable(false);
     await windowManager.show();
     await windowManager.focus();
   });
