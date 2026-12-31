@@ -28,9 +28,13 @@ class _HomescreenState extends State<Homescreen> {
   static final _clips = <ClipItem>[
     for (int i = 0; i < 24; i++)
       ClipItem(
-        id: 'clip-$i',
+        clipId: i,
         type: i % 5 == 0 ? ClipType.link : ClipType.text,
         createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+        contentHash: 'dummy-$i',
+        charCount: 0,
+        wordCount: 0,
         content: i % 5 == 0
             ? 'https://example.com/some/long/link/$i'
             : 'Clip number $i. ' * (1 + i),
@@ -43,7 +47,7 @@ class _HomescreenState extends State<Homescreen> {
   List<_Placed> _placed = const [];
 
   final _scroll = _SmoothScrollController();
-  final _seen = <String>{}; // cards that have already animated in
+  final _seen = <int>{}; // cards that have already animated in
 
   @override
   void dispose() {
@@ -52,7 +56,7 @@ class _HomescreenState extends State<Homescreen> {
   }
 
   (int, int) _spanFor(ClipItem clip) {
-    final rnd = Random(clip.id.hashCode);
+    final rnd = Random(clip.clipId ?? 0);
     final n = clip.content.length + (clip.type == ClipType.link ? 20 : 0);
     if (n < 40) return (1, 1);
     if (n < 110) return rnd.nextBool() ? (2, 1) : (1, 1);
@@ -177,13 +181,18 @@ class _HomescreenState extends State<Homescreen> {
                     SliverPadding(
                       padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                       sliver: SliverGrid(
-                        gridDelegate: _PackedDelegate(_placed, _rows, unit, gap),
+                        gridDelegate: _PackedDelegate(
+                          _placed,
+                          _rows,
+                          unit,
+                          gap,
+                        ),
                         delegate: SliverChildBuilderDelegate(
-                              (context, index) {
+                          (context, index) {
                             final p = _placed[index];
                             return _Reveal(
-                              key: ValueKey('$cols-${p.clip.id}'),
-                              animate: _seen.add(p.clip.id),
+                              key: ValueKey('$cols-${p.clip.clipId}'),
+                              animate: _seen.add(p.clip.clipId ?? -1),
                               child: _Hover(child: p.card),
                             );
                           },
@@ -303,10 +312,10 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
 class _SmoothScrollController extends ScrollController {
   @override
   ScrollPosition createScrollPosition(
-      ScrollPhysics physics,
-      ScrollContext context,
-      ScrollPosition? oldPosition,
-      ) => _SmoothPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _SmoothPosition(
     physics: physics,
     context: context,
     oldPosition: oldPosition,
