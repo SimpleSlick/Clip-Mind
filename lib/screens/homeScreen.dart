@@ -63,6 +63,7 @@ class _HomescreenState extends State<Homescreen> {
   void _pack(int cols) {
     if (cols == _cols) return;
     _cols = cols;
+    _seen.clear(); // replay the entrance when the cards rearrange
 
     final occupied = <String>{};
     final placed = <_Placed>[];
@@ -181,9 +182,9 @@ class _HomescreenState extends State<Homescreen> {
                               (context, index) {
                             final p = _placed[index];
                             return _Reveal(
-                              key: ValueKey(p.clip.id),
+                              key: ValueKey('$cols-${p.clip.id}'),
                               animate: _seen.add(p.clip.id),
-                              child: p.card,
+                              child: _Hover(child: p.card),
                             );
                           },
                           childCount: _placed.length,
@@ -334,4 +335,30 @@ class _SmoothPosition extends ScrollPositionWithSingleContext {
       curve: Curves.easeOutCubic,
     );
   }
+}
+
+/// A small lift under the mouse. It only scales the already-painted card,
+/// so the card isn't redrawn.
+class _Hover extends StatefulWidget {
+  final Widget child;
+  const _Hover({required this.child});
+
+  @override
+  State<_Hover> createState() => _HoverState();
+}
+
+class _HoverState extends State<_Hover> {
+  bool _over = false;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    onEnter: (_) => setState(() => _over = true),
+    onExit: (_) => setState(() => _over = false),
+    child: AnimatedScale(
+      scale: _over ? 1.02 : 1,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      child: widget.child,
+    ),
+  );
 }
