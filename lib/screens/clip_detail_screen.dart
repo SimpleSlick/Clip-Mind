@@ -9,11 +9,7 @@ class ClipDetailScreen extends StatelessWidget {
   final ClipItem clip;
   final VoidCallback onBack;
 
-  const ClipDetailScreen({
-    super.key,
-    required this.clip,
-    required this.onBack,
-  });
+  const ClipDetailScreen({super.key, required this.clip, required this.onBack});
 
   String _fmt(DateTime? d) {
     if (d == null) return '—';
@@ -78,7 +74,10 @@ class ClipDetailScreen extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('Created  ${_fmt(clip.createdAt)}', style: secondary),
+                        Text(
+                          'Created  ${_fmt(clip.createdAt)}',
+                          style: secondary,
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           'Last copied  ${_fmt(clip.lastCopiedAt)}',
@@ -121,9 +120,15 @@ class ClipDetailScreen extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Updated  ${_fmt(clip.updatedAt)}', style: secondary),
+                        Text(
+                          'Updated  ${_fmt(clip.updatedAt)}',
+                          style: secondary,
+                        ),
                         const SizedBox(height: 2),
-                        Text('Expires  ${_fmt(clip.expiredAt)}', style: secondary),
+                        Text(
+                          'Expires  ${_fmt(clip.expiredAt)}',
+                          style: secondary,
+                        ),
                       ],
                     ),
                     const Spacer(),
@@ -155,33 +160,80 @@ class ClipDetailScreen extends StatelessWidget {
 
   Widget _menuButton(BuildContext context) {
     final colors = AppColors.of(context);
-    return PopupMenuButton<String>(
-      tooltip: '',
-      offset: const Offset(0, -260),
-      onSelected: (v) {
-        // actions wired later: pin/favorite/lock/sensitive/archive/delete/export
-      },
-      itemBuilder: (_) => const [
-        PopupMenuItem(value: 'pin', child: Text('Pin')),
-        PopupMenuItem(value: 'favorite', child: Text('Favorite')),
-        PopupMenuItem(value: 'lock', child: Text('Lock')),
-        PopupMenuItem(value: 'sensitive', child: Text('Mark sensitive')),
-        PopupMenuItem(value: 'archive', child: Text('Archive')),
-        PopupMenuItem(value: 'export', child: Text('Export')),
-        PopupMenuItem(value: 'copy', child: Text('Copy')),
-        PopupMenuItem(value: 'delete', child: Text('Delete'))
-      ],
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: colors.textSecondary.withValues(alpha: 0.35),
+    final controller = MenuController();
+
+    void pick(String v) {
+      controller.close();
+      // actions wired later
+      debugPrint('menu: $v');
+    }
+
+    Widget item(String value, String label) {
+      return InkWell(
+        onTap: () => pick(value),
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(label, style: const TextStyle(fontSize: 14)),
           ),
         ),
-        child: const Icon(LucideIcons.ellipsisVertical, size: 20),
+      );
+    }
+
+    return MenuAnchor(
+      controller: controller,
+      alignmentOffset: const Offset(-146, -392),
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(Colors.transparent),
+        shadowColor: WidgetStatePropertyAll(Colors.transparent),
+        elevation: WidgetStatePropertyAll(0),
+        padding: WidgetStatePropertyAll(EdgeInsets.zero),
       ),
+
+      menuChildren: [
+        SizedBox(
+          width: 190,
+          child: GlassPanel(
+            radius: 18,
+            backdrop: false,
+            blur: 5,
+            dim: 0.15,
+            padding: const EdgeInsets.all(6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                item('pin', 'Pin'),
+                item('favorite', 'Favorite'),
+                item('lock', 'Lock'),
+                item('sensitive', 'Mark Sensitive'),
+                item('archive', 'Archive'),
+                item('export', 'Export'),
+                item('copy', 'Copy'),
+                item('delete', 'Delete'),
+              ],
+            ),
+          ),
+        ),
+      ],
+
+      builder: (context, ctrl, child) {
+        return GestureDetector(
+          onTap: () => ctrl.isOpen ? ctrl.close() : ctrl.open(),
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: colors.textSecondary.withValues(alpha: 0.35),
+              ),
+            ),
+            child: const Icon(LucideIcons.ellipsisVertical, size: 20),
+          ),
+        );
+      },
     );
   }
 }
