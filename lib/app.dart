@@ -7,6 +7,7 @@ import 'widgets/sidebar/sidebar.dart';
 import 'screens/homeScreen.dart';
 import 'widgets/title_bar.dart';
 import 'widgets/background/aurora_background.dart';
+import 'services/clipboard_watcher.dart';
 
 class ClipMind extends StatefulWidget {
   const ClipMind({super.key});
@@ -23,6 +24,25 @@ class _ClipMindState extends State<ClipMind> {
 
   bool _collapsed = false;
   AppSection _active = AppSection.allClips;
+
+  late final _watcher = ClipboardWatcher(
+    onCapture: (clip){
+      debugPrint('CAPTURED: ${clip.text}');
+      debugPrint('SOURCE: ${clip.sourceApp} | ${clip.sourceTitle}');
+    }
+  );
+
+  @override
+  void initState(){
+    super.initState();
+    _watcher.start();
+  }
+
+  @override
+  void dispose(){
+    _watcher.stop();
+    super.dispose();
+  }
 
   Widget _buildPages() {
     final isHome = _active == AppSection.allClips;
