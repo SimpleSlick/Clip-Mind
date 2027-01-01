@@ -8,6 +8,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'themes/app_theme.dart';
 import 'models/app_section.dart';
+import 'models/clip_item.dart';
 import 'widgets/sidebar/sidebar.dart';
 import 'screens/homeScreen.dart';
 import 'widgets/title_bar.dart';
@@ -30,10 +31,34 @@ class _ClipMindState extends State<ClipMind> with WindowListener, TrayListener {
   bool _collapsed = false;
   AppSection _active = AppSection.allClips;
 
+  // In-memory only for now. DB replaces this later, UI stays same.
+  final _clips = <ClipItem>[];
+  int _nextId = 0;
+
   late final _watcher = ClipboardWatcher(
     onCapture: (clip) {
-      debugPrint('CAPTURED: ${clip.text}');
-      debugPrint('SOURCE: ${clip.sourceApp} | ${clip.sourceTitle}');
+      final now = DateTime.now();
+      final text = clip.text;
+      setState(() {
+        _clips.insert(
+          0,
+          ClipItem(
+            clipId: _nextId++,
+            type: text.startsWith('http://') || text.startsWith('https://')
+                ? ClipType.link
+                : ClipType.text,
+            content: text,
+            contentHash: text.hashCode.toString(),
+            charCount: text.length,
+            wordCount: text.trim().split(RegExp(r'\s+')).length,
+            sourceApp: clip.sourceApp,
+            sourceTitle: clip.sourceTitle,
+            createdAt: now,
+            updatedAt: now,
+            lastCopiedAt: now,
+          ),
+        );
+      });
     },
   );
 
@@ -120,7 +145,7 @@ class _ClipMindState extends State<ClipMind> with WindowListener, TrayListener {
           offstage: !isHome,
           child: TickerMode(
             enabled: isHome,
-            child: const RepaintBoundary(child: Homescreen()),
+            child: RepaintBoundary(child: Homescreen(clips: _clips)),
           ),
         ),
         if (!isHome)

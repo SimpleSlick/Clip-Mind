@@ -17,34 +17,17 @@ class _Placed {
 }
 
 class Homescreen extends StatefulWidget {
-  const Homescreen({super.key});
+  final List<ClipItem> clips;
+  const Homescreen({super.key, required this.clips});
   @override
   State<Homescreen> createState() => _HomescreenState();
 }
 
 class _HomescreenState extends State<Homescreen> {
-  static final _clips = <ClipItem>[
-    for (int i = 0; i < 24; i++)
-      ClipItem(
-        clipId: i,
-        type: i % 5 == 0 ? ClipType.link : ClipType.text,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-        contentHash: 'dummy-$i',
-        charCount: 0,
-        wordCount: 0,
-        sourceApp: i % 3 == 0 ? 'Chrome' : 'Visual Studio Code',
-        sourceTitle: i % 3 == 0
-            ? 'Some page title - Github - Google Chrome'
-            : 'main.dart - ClipMind - Visual Studio Code',
-        content: i % 5 == 0
-            ? 'https://example.com/some/long/link/$i'
-            : 'Clip number $i. ' * (1 + i),
-      ),
-  ];
-
   int _cols = 0;
   int _rows = 0;
+  int _packedCount = -1;
+  int? _packedFirstId;
   List<_Placed> _placed = const [];
   ClipItem? _selected;
   final _scroll = _SmoothScrollController();
@@ -66,9 +49,15 @@ class _HomescreenState extends State<Homescreen> {
   }
 
   void _pack(int cols) {
-    if (cols == _cols) return;
+    final firstId = widget.clips.isEmpty ? null : widget.clips.first.clipId;
+    if (cols == _cols &&
+        _packedCount == widget.clips.length &&
+        _packedFirstId == firstId) {
+      return;
+    }
+    _packedCount = widget.clips.length;
+    _packedFirstId = firstId;
     _cols = cols;
-    _seen.clear();
     final occupied = <String>{};
     final placed = <_Placed>[];
 
@@ -90,7 +79,7 @@ class _HomescreenState extends State<Homescreen> {
       }
     }
 
-    for (final clip in _clips) {
+    for (final clip in widget.clips) {
       var (w, h) = _spanFor(clip);
       w = w.clamp(1, cols);
       var done = false;
@@ -160,37 +149,62 @@ class _HomescreenState extends State<Homescreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('All clips',
-                                style: Theme.of(context).textTheme.headlineSmall),
+                            Text(
+                              'All clips',
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
                             const SizedBox(height: 6),
-                            Text('Your Clipboard history',
-                                style: TextStyle(
-                                    color: colors.textSecondary, fontSize: 14)),
+                            Text(
+                              'Your Clipboard history',
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: 14,
+                              ),
+                            ),
                           ],
                         ),
                       ),
                     ),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                      sliver: SliverGrid(
-                        gridDelegate: _PackedDelegate(_placed, _rows, unit, gap),
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final p = _placed[index];
-                            return _Reveal(
-                              key: ValueKey('$cols-${p.clip.clipId}'),
-                              animate: _seen.add(p.clip.clipId ?? -1),
-                              child: GestureDetector(
-                                onTap: () => setState(() => _selected = p.clip),
-                                child: _Hover(child: p.card),
-                              ),
-                            );
-                          },
-                          childCount: _placed.length,
-                          addAutomaticKeepAlives: false,
+                    if (widget.clips.isEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 80),
+                          child: Center(
+                            child: Text(
+                              'Copy something, it shows here',
+                              style: TextStyle(color: colors.textSecondary),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    if (widget.clips.isNotEmpty)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                        sliver: SliverGrid(
+                          gridDelegate: _PackedDelegate(
+                            _placed,
+                            _rows,
+                            unit,
+                            gap,
+                          ),
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final p = _placed[index];
+                              return _Reveal(
+                                key: ValueKey('$cols-${p.clip.clipId}'),
+                                animate: _seen.add(p.clip.clipId ?? -1),
+                                child: GestureDetector(
+                                  onTap: () =>
+                                      setState(() => _selected = p.clip),
+                                  child: _Hover(child: p.card),
+                                ),
+                              );
+                            },
+                            childCount: _placed.length,
+                            addAutomaticKeepAlives: false,
+                          ),
+                        ),
+                      ),
                   ],
                 );
               },
@@ -232,14 +246,20 @@ class _PackedLayout extends SliverGridLayout {
       crossAxisExtent: p.w * unit + (p.w - 1) * gap,
     );
   }
+
   @override
   int getMinChildIndexForScrollOffset(double scrollOffset) {
+    if (tiles.isEmpty) return 0;
     final i = tiles.indexWhere((p) => _top(p) + _height(p) > scrollOffset);
     return i < 0 ? max(0, tiles.length - 1) : i;
   }
+
   @override
-  int getMaxChildIndexForScrollOffset(double scrollOffset) =>
-      max(0, tiles.lastIndexWhere((p) => _top(p) <= scrollOffset));
+  int getMaxChildIndexForScrollOffset(double scrollOffset) {
+    if (tiles.isEmpty) return 0;
+    return max(0, tiles.lastIndexWhere((p) => _top(p) <= scrollOffset));
+  }
+
   @override
   double computeMaxScrollOffset(int childCount) =>
       rows == 0 ? 0 : rows * unit + (rows - 1) * gap;
@@ -266,21 +286,25 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
     )..forward();
     _curve = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
   }
+
   @override
   void dispose() {
     _curve.dispose();
     _ctrl.dispose();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) => FadeTransition(
-        opacity: _curve,
-        child: SlideTransition(
-          position: Tween(begin: const Offset(0, 0.08), end: Offset.zero)
-              .animate(_curve),
-          child: widget.child,
-        ),
-      );
+    opacity: _curve,
+    child: SlideTransition(
+      position: Tween(
+        begin: const Offset(0, 0.08),
+        end: Offset.zero,
+      ).animate(_curve),
+      child: widget.child,
+    ),
+  );
 }
 
 class _SmoothScrollController extends ScrollController {
@@ -289,12 +313,19 @@ class _SmoothScrollController extends ScrollController {
     ScrollPhysics physics,
     ScrollContext context,
     ScrollPosition? oldPosition,
-  ) =>
-      _SmoothPosition(physics: physics, context: context, oldPosition: oldPosition);
+  ) => _SmoothPosition(
+    physics: physics,
+    context: context,
+    oldPosition: oldPosition,
+  );
 }
 
 class _SmoothPosition extends ScrollPositionWithSingleContext {
-  _SmoothPosition({required super.physics, required super.context, super.oldPosition});
+  _SmoothPosition({
+    required super.physics,
+    required super.context,
+    super.oldPosition,
+  });
   double _target = 0;
   @override
   void pointerScroll(double delta) {
@@ -302,8 +333,11 @@ class _SmoothPosition extends ScrollPositionWithSingleContext {
     final from = activity is DrivenScrollActivity ? _target : pixels;
     _target = (from + delta).clamp(minScrollExtent, maxScrollExtent).toDouble();
     if (_target == pixels) return;
-    animateTo(_target,
-        duration: const Duration(milliseconds: 240), curve: Curves.easeOutCubic);
+    animateTo(
+      _target,
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+    );
   }
 }
 
@@ -318,13 +352,13 @@ class _HoverState extends State<_Hover> {
   bool _over = false;
   @override
   Widget build(BuildContext context) => MouseRegion(
-        onEnter: (_) => setState(() => _over = true),
-        onExit: (_) => setState(() => _over = false),
-        child: AnimatedScale(
-          scale: _over ? 1.02 : 1,
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          child: widget.child,
-        ),
-      );
+    onEnter: (_) => setState(() => _over = true),
+    onExit: (_) => setState(() => _over = false),
+    child: AnimatedScale(
+      scale: _over ? 1.02 : 1,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      child: widget.child,
+    ),
+  );
 }
