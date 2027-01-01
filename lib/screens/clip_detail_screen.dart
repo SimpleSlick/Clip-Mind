@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'dart:convert';
 
 import '../models/clip_item.dart';
@@ -32,24 +33,62 @@ class ClipDetailScreen extends StatelessWidget {
     const units = ['B', 'KB', 'MB', 'GB', 'TB'];
     double size = _byteCount.toDouble();
     int u = 0;
-    while(size >= 1024 && u < units.length - 1){
+    while (size >= 1024 && u < units.length - 1) {
       size /= 1024;
       u++;
     }
 
-    if(u == 0) return '${size.toInt()} B';
-    final text = size >= 100 ? size.toStringAsFixed(0) : size.toStringAsFixed(1);
+    if (u == 0) return '${size.toInt()} B';
+    final text = size >= 100
+        ? size.toStringAsFixed(0)
+        : size.toStringAsFixed(1);
     return '$text ${units[u]}';
+  }
+
+  String get _sourceLabel {
+    final app = clip.sourceApp;
+    final title = clip.sourceTitle;
+
+    if (app == null || app.isEmpty) return '';
+
+    const browsers = {
+      'Chrome',
+      'Google Chrome',
+      'Edge',
+      'Microsoft Edge',
+      'FireFox',
+      'Mozilla Firefox',
+      'Brave',
+      'Opera',
+      'Arc',
+    };
+
+    if (!browsers.contains(app)) return 'Windows • $app';
+    var page = title ?? '';
+    for (final suffix in [
+      ' - Google Chrome',
+      ' - Microsoft Edge',
+      ' — Mozilla FireFox',
+      ' - Brave',
+      ' - Opera',
+    ]) {
+      if (page.endsWith(suffix)) {
+        page = page.substring(0, page.length - suffix.length);
+        break;
+      }
+    }
+
+    final parts = page.split(' - ');
+    final site = parts.length > 1 ? parts.last.trim() : page.trim();
+
+    return site.isEmpty ? 'Browser: $app' : 'Browser: $app . $site';
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final secondary = TextStyle(color: colors.textSecondary, fontSize: 12);
-    final source = [
-      clip.sourceTitle,
-      clip.sourceApp,
-    ].whereType<String>().join(' . ');
+    final source = _sourceLabel;
 
     return Padding(
       padding: const EdgeInsets.all(12),
@@ -89,10 +128,6 @@ class ClipDetailScreen extends StatelessWidget {
                           '$_charCount characters  •  $_wordCount words   •  $_storage',
                           style: secondary,
                         ),
-                        if (source.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(source, style: secondary),
-                        ],
                       ],
                     ),
                     const Spacer(),
@@ -116,8 +151,16 @@ class ClipDetailScreen extends StatelessWidget {
 
                 // tags row, dummy for now
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
+                    if (source.isNotEmpty)
+                      Text(
+                        source,
+                        style: TextStyle(
+                          color: colors.textSecondary,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    const Spacer(),
                     _chip(context, 'tag 1'),
                     const SizedBox(width: 8),
                     _chip(context, 'tag 2'),
@@ -209,7 +252,7 @@ class ClipDetailScreen extends StatelessWidget {
 
     return MenuAnchor(
       controller: controller,
-      alignmentOffset: const Offset(-146, -392),
+      alignmentOffset: const Offset(-146, -480),
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(Colors.transparent),
         shadowColor: WidgetStatePropertyAll(Colors.transparent),
@@ -229,6 +272,7 @@ class ClipDetailScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                item('edit', 'Edit'),
                 item('pin', 'Pin'),
                 item('favorite', 'Favorite'),
                 item('lock', 'Lock'),
@@ -236,8 +280,8 @@ class ClipDetailScreen extends StatelessWidget {
                 item('archive', 'Archive'),
                 item('export', 'Export'),
                 item('copy', 'Copy'),
+                item('paste', 'Paste'),
                 item('delete', 'Delete'),
-                item('paste', 'Paste')
               ],
             ),
           ),
