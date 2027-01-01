@@ -1,5 +1,10 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:io';
+
+import 'package:launch_at_startup/legacy.dart';
+import 'package:material_ui/material_ui.dart' hide Menu, MenuItem;
 import 'package:flutter/services.dart';
+import 'package:tray_manager/legacy.dart';
+import 'package:window_manager/window_manager.dart';
 
 import 'themes/app_theme.dart';
 import 'models/app_section.dart';
@@ -16,7 +21,7 @@ class ClipMind extends StatefulWidget {
   State<ClipMind> createState() => _ClipMindState();
 }
 
-class _ClipMindState extends State<ClipMind> {
+class _ClipMindState extends State<ClipMind> with WindowListener, TrayListener {
   // Created once. New theme objects on every click can set off a theme
   // animation that rebuilds the whole app while the pill is moving.
   static final _lightTheme = AppTheme.light();
@@ -26,22 +31,81 @@ class _ClipMindState extends State<ClipMind> {
   AppSection _active = AppSection.allClips;
 
   late final _watcher = ClipboardWatcher(
-    onCapture: (clip){
+    onCapture: (clip) {
       debugPrint('CAPTURED: ${clip.text}');
       debugPrint('SOURCE: ${clip.sourceApp} | ${clip.sourceTitle}');
-    }
+    },
   );
 
   @override
-  void initState(){
+  void initState() {
     super.initState();
     _watcher.start();
+    windowManager.addListener(this);
+    trayManager.addListener(this);
+    _initTray();
+    _initAutostart();
   }
 
   @override
-  void dispose(){
+  void dispose() {
     _watcher.stop();
+    windowManager.removeListener(this);
+    trayManager.removeListener(this);
     super.dispose();
+  }
+
+  Future<void> _initTray() async {
+    final exeDir = File(Platform.resolvedExecutable).parent.path;
+    await trayManager.setIcon(
+      '$exeDir\\data\\flutter_assets\\assets\\tray.ico',
+    );
+    await trayManager.setToolTip('ClipMind');
+    await trayManager.setContextMenu(
+      Menu(
+        items: [
+          MenuItem(key: 'open', label: 'Open ClipMind'),
+          MenuItem.separator(),
+          MenuItem(key: 'quit', label: 'Quit'),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _initAutostart() async {
+    LaunchAtStartup.instance.setup(
+      appName: 'ClipMind',
+      appPath: Platform.resolvedExecutable,
+      args: ['--hidden'],
+    );
+    await LaunchAtStartup.instance.enable();
+  }
+
+  Future<void> _showWindow() async {
+    await windowManager.show();
+    await windowManager.focus();
+  }
+
+  // X button: hide to tray, watcher keeps capturing
+  @override
+  void onWindowClose() => windowManager.hide();
+
+  // left click tray icon: open
+  @override
+  void onTrayIconMouseDown() => _showWindow();
+
+  // right click: menu
+  @override
+  void onTrayIconRightMouseDown() => trayManager.popUpContextMenu();
+
+  @override
+  void onTrayMenuItemClick(MenuItem item) async {
+    if (item.key == 'open') _showWindow();
+    if (item.key == 'quit') {
+      await trayManager.destroy();
+      await windowManager.setPreventClose(false);
+      await windowManager.destroy();
+    }
   }
 
   Widget _buildPages() {
