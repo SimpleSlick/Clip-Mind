@@ -236,16 +236,26 @@ class ClipDetailScreen extends StatelessWidget {
       debugPrint('menu: $v');
     }
 
-    Widget item(String value, String label) {
+    Widget item(String value, String label, IconData icon) {
       return InkWell(
         onTap: () => pick(value),
         borderRadius: BorderRadius.circular(10),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(label, style: const TextStyle(fontSize: 14)),
-          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: colors.textSecondary
+              ),
+              const SizedBox(width: 12),
+              Text(
+                label,
+                style: const TextStyle(fontSize: 14)
+              )
+            ],
+          )
         ),
       );
     }
@@ -272,16 +282,16 @@ class ClipDetailScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                item('edit', 'Edit'),
-                item('pin', 'Pin'),
-                item('favorite', 'Favorite'),
-                item('lock', 'Lock'),
-                item('sensitive', 'Mark Sensitive'),
-                item('archive', 'Archive'),
-                item('export', 'Export'),
-                item('copy', 'Copy'),
-                item('paste', 'Paste'),
-                item('delete', 'Delete'),
+                item('edit', 'Edit', LucideIcons.pencil),
+                item('pin', 'Pin', LucideIcons.pin),
+                item('favorite', 'Favorite', LucideIcons.star),
+                item('lock', 'Lock', LucideIcons.lock),
+                item('sensitive', 'Mark Sensitive', LucideIcons.eyeOff),
+                item('archive', 'Archive', LucideIcons.archive),
+                item('export', 'Export', LucideIcons.fileDown),
+                item('copy', 'Copy', LucideIcons.copy),
+                item('paste', 'Paste', LucideIcons.clipboardPaste),
+                item('delete', 'Delete', LucideIcons.trash2),
               ],
             ),
           ),
