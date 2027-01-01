@@ -7,6 +7,7 @@ import '../models/clip_item.dart';
 import '../themes/app_colors.dart';
 import '../widgets/clip_card.dart';
 import '../widgets/glass/glass_panel.dart';
+import 'clip_detail_screen.dart';
 
 class _Placed {
   final ClipItem clip;
@@ -45,6 +46,8 @@ class _HomescreenState extends State<Homescreen> {
   int _cols = 0;
   int _rows = 0;
   List<_Placed> _placed = const [];
+
+  ClipItem? _selected; // EDIT 2: null = grid, clip = detail
 
   final _scroll = _SmoothScrollController();
   final _seen = <int>{}; // cards that have already animated in
@@ -128,6 +131,14 @@ class _HomescreenState extends State<Homescreen> {
 
   @override
   Widget build(BuildContext context) {
+    // EDIT 3: detail replaces grid
+    if (_selected != null) {
+      return ClipDetailScreen(
+        clip: _selected!,
+        onBack: () => setState(() => _selected = null),
+      );
+    }
+
     final colors = AppColors.of(context);
 
     return Padding(
@@ -193,7 +204,12 @@ class _HomescreenState extends State<Homescreen> {
                             return _Reveal(
                               key: ValueKey('$cols-${p.clip.clipId}'),
                               animate: _seen.add(p.clip.clipId ?? -1),
-                              child: _Hover(child: p.card),
+                              // EDIT 4: tap opens detail
+                              child: GestureDetector(
+                                onTap: () =>
+                                    setState(() => _selected = p.clip),
+                                child: _Hover(child: p.card),
+                              ),
                             );
                           },
                           childCount: _placed.length,
