@@ -3,7 +3,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
 
-void main() async {
+void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   await windowManager.ensureInitialized();
 
@@ -13,13 +13,18 @@ void main() async {
     maximumSize: Size(1400, 900),
     center: true,
     title: "Clipmind",
-    titleBarStyle: TitleBarStyle.hidden
+    titleBarStyle: TitleBarStyle.hidden,
   );
 
-  await windowManager.waitUntilReadyToShow(options, () async{
+  final startHidden = args.contains('--hidden');
+
+  await windowManager.waitUntilReadyToShow(options, () async {
     await windowManager.setMaximizable(false);
-    await windowManager.show();
-    await windowManager.focus();
+    await windowManager.setPreventClose(true);
+    if (!startHidden) {
+      await windowManager.show();
+      await windowManager.focus();
+    }
   });
 
   runApp(const ClipMind());
