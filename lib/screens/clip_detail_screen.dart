@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'dart:convert';
 
 import '../models/clip_item.dart';
 import '../themes/app_colors.dart';
@@ -15,6 +16,30 @@ class ClipDetailScreen extends StatelessWidget {
     if (d == null) return '—';
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(d.day)}/${two(d.month)}/${d.year}  ${two(d.hour)}:${two(d.minute)}';
+  }
+
+  int get _charCount => clip.content.length;
+
+  int get _wordCount {
+    final t = clip.content.trim();
+    if (t.isEmpty) return 0;
+    return t.split(RegExp(r'\s+')).length;
+  }
+
+  int get _byteCount => utf8.encode(clip.content).length;
+
+  String get _storage {
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    double size = _byteCount.toDouble();
+    int u = 0;
+    while(size >= 1024 && u < units.length - 1){
+      size /= 1024;
+      u++;
+    }
+
+    if(u == 0) return '${size.toInt()} B';
+    final text = size >= 100 ? size.toStringAsFixed(0) : size.toStringAsFixed(1);
+    return '$text ${units[u]}';
   }
 
   @override
@@ -61,7 +86,7 @@ class ClipDetailScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${clip.charCount} characters  •  ${clip.wordCount} words',
+                          '$_charCount characters  •  $_wordCount words   •  $_storage',
                           style: secondary,
                         ),
                         if (source.isNotEmpty) ...[
@@ -212,6 +237,7 @@ class ClipDetailScreen extends StatelessWidget {
                 item('export', 'Export'),
                 item('copy', 'Copy'),
                 item('delete', 'Delete'),
+                item('paste', 'Paste')
               ],
             ),
           ),
