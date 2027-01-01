@@ -1,0 +1,187 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../models/clip_item.dart';
+import '../themes/app_colors.dart';
+import '../widgets/glass/glass_panel.dart';
+
+class ClipDetailScreen extends StatelessWidget {
+  final ClipItem clip;
+  final VoidCallback onBack;
+
+  const ClipDetailScreen({
+    super.key,
+    required this.clip,
+    required this.onBack,
+  });
+
+  String _fmt(DateTime? d) {
+    if (d == null) return '—';
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(d.day)}/${two(d.month)}/${d.year}  ${two(d.hour)}:${two(d.minute)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final secondary = TextStyle(color: colors.textSecondary, fontSize: 12);
+    final source = [
+      clip.sourceTitle,
+      clip.sourceApp,
+    ].whereType<String>().join(' . ');
+
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: GlassPanel(radius: 28, child: SizedBox.expand()),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // header
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    IconButton(
+                      onPressed: onBack,
+                      icon: const Icon(LucideIcons.arrowLeft, size: 20),
+                    ),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          clip.type.name.toUpperCase(),
+                          style: TextStyle(
+                            color: colors.accent,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${clip.charCount} characters  •  ${clip.wordCount} words',
+                          style: secondary,
+                        ),
+                        if (source.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(source, style: secondary),
+                        ],
+                      ],
+                    ),
+                    const Spacer(),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text('Created  ${_fmt(clip.createdAt)}', style: secondary),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Last copied  ${_fmt(clip.lastCopiedAt)}',
+                          style: secondary,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // tags row, dummy for now
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    _chip(context, 'more...'),
+                    const SizedBox(width: 8),
+                    _chip(context, 'tag 1'),
+                    const SizedBox(width: 8),
+                    _chip(context, 'tag 2'),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // content
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: SelectableText(
+                      clip.content,
+                      style: const TextStyle(fontSize: 15, height: 1.6),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // footer
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Updated  ${_fmt(clip.updatedAt)}', style: secondary),
+                        const SizedBox(height: 2),
+                        Text('Expires  ${_fmt(clip.expiredAt)}', style: secondary),
+                      ],
+                    ),
+                    const Spacer(),
+                    if (clip.collectionId != null)
+                      Text('In collection', style: secondary),
+                    const SizedBox(width: 16),
+                    _menuButton(context),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(BuildContext context, String label) {
+    final colors = AppColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.textSecondary.withValues(alpha: 0.35)),
+      ),
+      child: Text(label, style: const TextStyle(fontSize: 12)),
+    );
+  }
+
+  Widget _menuButton(BuildContext context) {
+    final colors = AppColors.of(context);
+    return PopupMenuButton<String>(
+      tooltip: '',
+      offset: const Offset(0, -260),
+      onSelected: (v) {
+        // actions wired later: pin/favorite/lock/sensitive/archive/delete/export
+      },
+      itemBuilder: (_) => const [
+        PopupMenuItem(value: 'pin', child: Text('Pin')),
+        PopupMenuItem(value: 'favorite', child: Text('Favorite')),
+        PopupMenuItem(value: 'lock', child: Text('Lock')),
+        PopupMenuItem(value: 'sensitive', child: Text('Mark sensitive')),
+        PopupMenuItem(value: 'archive', child: Text('Archive')),
+        PopupMenuItem(value: 'export', child: Text('Export')),
+        PopupMenuItem(value: 'copy', child: Text('Copy')),
+        PopupMenuItem(value: 'delete', child: Text('Delete'))
+      ],
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: colors.textSecondary.withValues(alpha: 0.35),
+          ),
+        ),
+        child: const Icon(LucideIcons.ellipsisVertical, size: 20),
+      ),
+    );
+  }
+}
