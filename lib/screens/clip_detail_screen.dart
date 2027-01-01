@@ -118,11 +118,11 @@ class ClipDetailScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    _chip(context, 'more...'),
-                    const SizedBox(width: 8),
                     _chip(context, 'tag 1'),
                     const SizedBox(width: 8),
                     _chip(context, 'tag 2'),
+                    const SizedBox(width: 8),
+                    _chip(context, 'more...'),
                   ],
                 ),
                 const SizedBox(height: 16),
