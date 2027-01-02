@@ -1,4 +1,4 @@
-enum ClipType { text, link, code, image }
+enum ClipType { text, link, code, image, email, path, number, file }
 
 class ClipItem {
   final int? clipId;
