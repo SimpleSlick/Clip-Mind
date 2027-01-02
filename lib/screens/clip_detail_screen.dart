@@ -173,9 +173,15 @@ class ClipDetailScreen extends StatelessWidget {
                 // content
                 Expanded(
                   child: SingleChildScrollView(
-                    child: SelectableText(
-                      clip.content,
-                      style: const TextStyle(fontSize: 15, height: 1.6),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 16),
+                        child: SelectableText(
+                          clip.content,
+                          style: const TextStyle(fontSize: 15, height: 1.6),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -244,18 +250,11 @@ class ClipDetailScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           child: Row(
             children: [
-              Icon(
-                icon,
-                size: 16,
-                color: colors.textSecondary
-              ),
+              Icon(icon, size: 16, color: colors.textSecondary),
               const SizedBox(width: 12),
-              Text(
-                label,
-                style: const TextStyle(fontSize: 14)
-              )
+              Text(label, style: const TextStyle(fontSize: 14)),
             ],
-          )
+          ),
         ),
       );
     }
