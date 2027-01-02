@@ -14,6 +14,9 @@ class Sidebar extends StatefulWidget {
   final VoidCallback onToggle;
   final AppSection selected;
   final ValueChanged<AppSection> onSelect;
+  final List<String> tags;
+  final String? selectedTag;
+  final ValueChanged<String?> onSelectTag;
 
   const Sidebar({
     super.key,
@@ -21,6 +24,17 @@ class Sidebar extends StatefulWidget {
     required this.onToggle,
     required this.selected,
     required this.onSelect,
+    this.tags = const [
+      'flutter',
+      'dart',
+      'sql',
+      'passwords',
+      'links',
+      'ideas',
+      'work',
+    ],
+    this.selectedTag,
+    required this.onSelectTag,
   });
 
   @override
@@ -138,12 +152,12 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
 
   // Each layout keeps its own fixed width, so nothing squashes mid-animation
   Widget _layer(
-      String id,
-      double width,
-      double opacity,
-      bool active,
-      Widget child,
-      ) {
+    String id,
+    double width,
+    double opacity,
+    bool active,
+    Widget child,
+  ) {
     return Positioned(
       key: ValueKey(id),
       left: 0,
@@ -202,7 +216,11 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(LucideIcons.zapDir, color: colors.accent, size: 24),
+                        Icon(
+                          LucideIcons.zapDir,
+                          color: colors.accent,
+                          size: 24,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'ClipMind',
@@ -285,6 +303,25 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                 ],
               ),
             ),
+
+          const SizedBox(height: 24),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: Text('TAGS', style: Theme.of(context).textTheme.labelSmall),
+          ),
+
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (int i = 0; i < widget.tags.length; i++)
+                  _tagChip(context, colors, widget.tags[i], i),
+              ],
+            ),
+          ),
         ],
         const Spacer(),
         SidebarItems(
@@ -296,6 +333,46 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
         ),
         const SizedBox(height: 16),
       ],
+    );
+  }
+
+  Widget _tagChip(BuildContext context, AppColors colors, String tag, int i) {
+    final tint = AppColors.Palette[i % AppColors.Palette.length];
+    final selected = widget.selectedTag == tag;
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: () => widget.onSelectTag(selected ? null : tag),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: tint.withValues(alpha: selected ? 0.38 : 0.14),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: tint.withValues(alpha: selected ? 0.85 : 0.35),
+            ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: tint.withValues(alpha: 0.45),
+                      blurRadius: 12,
+                    ),
+                  ]
+                : null,
+          ),
+
+          child: Text(
+            tag,
+            style: TextStyle(
+              color: selected ? colors.textPrimary : colors.textSecondary,
+              fontSize: 12.5,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
