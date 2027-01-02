@@ -30,6 +30,7 @@ class _ClipMindState extends State<ClipMind> with WindowListener, TrayListener {
 
   bool _collapsed = false;
   AppSection _active = AppSection.allClips;
+  String? _selectedTag;
 
   // In-memory only for now. DB replaces this later, UI stays same.
   final _clips = <ClipItem>[];
@@ -191,10 +192,13 @@ class _ClipMindState extends State<ClipMind> with WindowListener, TrayListener {
                             child: Sidebar(
                               expanded: !_collapsed,
                               selected: _active,
+                              selectedTag: _selectedTag,
                               onToggle: () =>
                                   setState(() => _collapsed = !_collapsed),
                               onSelect: (section) =>
                                   setState(() => _active = section),
+                              onSelectTag: (tag) =>
+                                  setState(() => _selectedTag = tag),
                             ),
                           ),
                           Expanded(
